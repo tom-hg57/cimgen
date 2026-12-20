@@ -4,6 +4,8 @@
 
 package cimgen
 
+import "path/filepath"
+
 // GenerateGo generates Go source files from the CIM specification.
 func (spec *CIMSpecification) GenerateGo(outputDir string) error {
 	if err := cleanAllRecursively(outputDir); err != nil {
@@ -11,6 +13,16 @@ func (spec *CIMSpecification) GenerateGo(outputDir string) error {
 	}
 
 	if err := createOutputDir(outputDir); err != nil {
+		return err
+	}
+
+	// Copy all hardcoded files
+	languagesDir, err := findLanguagesDir()
+	if err != nil {
+		return err
+	}
+	sourceDir := filepath.Join(languagesDir, "go")
+	if err := copyFilesWithPattern(sourceDir, outputDir, "*.go"); err != nil {
 		return err
 	}
 

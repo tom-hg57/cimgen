@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
+import shutil
 from importlib.resources import files
 from pathlib import Path
 
@@ -19,10 +20,15 @@ def setup(
     output_path: str, version: str, cgmes_profile_details: list[dict], namespaces: dict[str, str]
 ) -> None:  # NOSONAR
     _init_concrete_classes()
+    source_dir = Path(__file__).parent
     dest_dir = Path(output_path)
-    dest_dir.mkdir(parents=True, exist_ok=True)
     for file in dest_dir.glob("**/*.go"):
         file.unlink()
+    # Add all hardcoded utils and create parent dir
+    for file in source_dir.glob("*.go"):
+        dest_file = dest_dir / file.name
+        dest_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(file, dest_file)
     _create_constants(dest_dir, version, namespaces)
 
 

@@ -12,11 +12,11 @@ import (
 )
 
 func TestGenerateGoCGMES2(t *testing.T) {
-	testGenerateGo(t, CGMES2, CGMES2_SCHEMA, "output/_go_test.v2", "h1:QklExHiEWtlm81Nm6T9mGRjXc7cqhLhGyDgoWQWZ9KU=")
+	testGenerateGo(t, CGMES2, CGMES2_SCHEMA, "output/_go_test.v2", "h1:jzd6Rv+3XEQ+KdJovfON2Vd/qaCHoDpPXF6VKj3mILo=")
 }
 
 func TestGenerateGoCGMES3(t *testing.T) {
-	testGenerateGo(t, CGMES3, CGMES3_SCHEMA, "output/_go_test.v3", "h1:A+PEHgV2SXzK8/bOibTT+g2b+jXwE5fNIJ0KSi6JPGc=")
+	testGenerateGo(t, CGMES3, CGMES3_SCHEMA, "output/_go_test.v3", "h1:/IoUALAnBP3SsVQRdVPBbImn0GJTpje+Ipd5ArsAnvU=")
 }
 
 func testGenerateGo(t *testing.T, cgmesVersion, schemaPattern, outputDir, expectedHash string) {
