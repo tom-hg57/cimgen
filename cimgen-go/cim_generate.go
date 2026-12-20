@@ -188,7 +188,7 @@ func joinAttributesCpp(attributes []*CIMAttribute) string {
 	filtered := make([]string, 0)
 	for _, attr := range attributes {
 		if attr.IsClass {
-			filtered = append(filtered, attr.Label+"(nullptr)")
+			filtered = append(filtered, attr.VariableName+"(nullptr)")
 		}
 	}
 	return strings.Join(filtered, ", ")

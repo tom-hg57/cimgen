@@ -20,9 +20,6 @@ func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.addOriginsOfAttributes()
 	cimSpec.setProfilePriorities()
 
-	//cimSpec.fixMissingMRIDs()
-	// This needs to be handled only for golang code generation
-	//cimSpec.renameIdentifiedObjectAttributes()
 	cimSpec.reorderOrigins()
 	cimSpec.setMainOrigin()
 
@@ -411,8 +408,10 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 				attr.HasInverseRole = true
 				parts := strings.Split(attr.CIMInverseRole, ".")
 				if len(parts) == 2 {
-					attr.InverseRoleAttribute = parts[1]
-					attr.CapitalizedInverseRole = capitalizedVariableName(attr.InverseRoleAttribute)
+					inverseClass := parts[0]
+					inverseLabel := parts[1]
+					attr.InverseRoleAttribute = inverseLabel
+					attr.CapitalizedInverseRole = capitalizedVariableName(variableName(inverseLabel, inverseClass))
 				}
 			}
 		}
@@ -585,33 +584,36 @@ func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) boo
 func (cimSpec *CIMSpecification) setVariableName() {
 	for _, t := range cimSpec.Types {
 		for _, attr := range t.Attributes {
-			if attr.Label == "switch" || attr.Label == t.Id {
-				attr.VariableName = attr.Label + "_"
-			} else {
-				attr.VariableName = attr.Label
-			}
+			attr.VariableName = variableName(attr.Label, t.Id)
 		}
 	}
 }
 
-// setCapitalizedVariableName sets the name of the label used as variable name with upper case first character.
+func variableName(label, typeName string) string {
+	if label == "switch" || label == "IdentifiedObject" || label == typeName {
+		label += "_"
+	}
+	return label
+}
+
+// setCapitalizedVariableName sets the variable name with upper case first character.
 // Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
 // CapitalizedVariableName is used as name part of getter/setter in Java, and as exported Go identifier.
 func (cimSpec *CIMSpecification) setCapitalizedVariableName() {
 	for _, t := range cimSpec.Types {
 		for _, attr := range t.Attributes {
-			attr.CapitalizedVariableName = capitalizedVariableName(attr.Label)
+			attr.CapitalizedVariableName = capitalizedVariableName(attr.VariableName)
 		}
 	}
 }
 
-func capitalizedVariableName(label string) string {
-	if label == "Name" {
-		label += "_"
-	} else if len(label) > 0 {
-		label = strings.ToUpper(label[:1]) + label[1:]
+func capitalizedVariableName(variableName string) string {
+	if variableName == "Name" {
+		variableName += "_"
+	} else if len(variableName) > 0 {
+		variableName = strings.ToUpper(variableName[:1]) + variableName[1:]
 	}
-	return label
+	return variableName
 }
 
 // setTableName name of the database table for a class name.

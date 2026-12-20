@@ -48,7 +48,6 @@ def get_class_location(class_name: str, class_map: dict, version: str) -> str:  
 def run_template(output_path: str, class_details: dict) -> None:
     # Add some attribute infos
     for attribute in class_details["attributes"]:
-        attribute["capitalized_variable_name"] = _capitalized_variable_name(attribute["label"])
         attribute["lang_type"] = _lang_type(attribute)
 
     if class_details["is_a_primitive_class"]:
@@ -83,21 +82,6 @@ def _create_constants(output_path: Path, version: str, namespaces: dict[str, str
     namespaces_list = [{"ns": ns, "uri": uri} for ns, uri in sorted(namespaces.items())]
     class_details = {"version": version, "namespaces": namespaces_list}
     _write_templated_file(class_file, class_details, constants_template_file["filename"])
-
-
-def _capitalized_variable_name(label: str) -> str:
-    """Get the name of the label used as variable name with upper case first character.
-
-    Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
-
-    :param label:  Original label
-    :return:       Capitalized variable name
-    """
-    if label[0].islower():
-        label = label[0].upper() + label[1:]
-    elif label == "Name":
-        label += "_"
-    return label
 
 
 def _lang_type(attribute: dict) -> str:

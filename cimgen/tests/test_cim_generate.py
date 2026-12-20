@@ -18,19 +18,19 @@ CGMES3_SCHEMA = "cgmes-application-profiles-library/CGMES/CurrentRelease/RDFS/*.
 
 
 def test_cim_generate_go_cgmes2(tmp_path: Path) -> None:
-    generate(tmp_path, go_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:fLgmxfxpj8EbdLbmHAAhaex0cihrfMjUqYHcstkKFJU=")
+    generate(tmp_path, go_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:QklExHiEWtlm81Nm6T9mGRjXc7cqhLhGyDgoWQWZ9KU=")
 
 
 def test_cim_generate_go_cgmes3(tmp_path: Path) -> None:
-    generate(tmp_path, go_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:B3qxe9Ey4Z2jgZ3aBGmz36dJckZJcA8YoZZhGR+zBnU=")
+    generate(tmp_path, go_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:A+PEHgV2SXzK8/bOibTT+g2b+jXwE5fNIJ0KSi6JPGc=")
 
 
 def test_cim_generate_java_cgmes2(tmp_path: Path) -> None:
-    generate(tmp_path, java_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:i/63MhDAWvuMKnZQS02gVGPcXn7cbj7SgPzHSFtUuAY=")
+    generate(tmp_path, java_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:bJ+Rlz5PizXVgNrfPxpr9C+fM4Xs9mE9DWdG+bPPc4o=")
 
 
 def test_cim_generate_java_cgmes3(tmp_path: Path) -> None:
-    generate(tmp_path, java_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:pMLFZV8r+ArEzTKyzqc5JXks1omTLj4FIRYDgPJSUnA=")
+    generate(tmp_path, java_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:4tk15exwLuE4hhGpIgW2E/oGjyqpUEb9HDKV0GgrBPQ=")
 
 
 def generate(tmp_path: Path, lang_pack: ModuleType, version: str, schema: str, expected_hash: str) -> None:

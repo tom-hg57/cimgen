@@ -500,6 +500,9 @@ def _write_all_files(
             attribute["is_datatype_attribute"] = _get_bool_string(attribute_type == "datatype")
             attribute["attribute_class"] = attribute_class
             attribute["attribute_namespace"] = _get_namespace(attribute["namespace"])
+            attribute["variable_name"] = _get_variable_name(attribute["label"], class_details["class_name"])
+            attribute["capitalized_variable_name"] = _get_capitalized_variable_name(attribute["variable_name"])
+            attribute["capitalized_inverse_role"] = _get_capitalized_inverse_role(attribute.get("inverse_role"))
             attribute["is_attribute_with_inverse_list"] = _get_bool_string(
                 _is_attribute_with_inverse_list(attribute, elem_dict)
             )
@@ -1120,3 +1123,47 @@ def _is_list_attribute(multiplicity: str | None) -> bool:
     if not multiplicity:
         return False
     return bool(_MULTIPLICITY_LIST_REGEX.match(multiplicity))
+
+
+def _get_variable_name(label: str, class_name: str) -> str:
+    """Get the name of the label used as variable name.
+
+    Some label names are not allowed as name of a variable.
+    Prevent collision of label and class_name (e.g. AvailabilitySchedule in profile AvailabilitySchedule).
+
+    :param label:       Original label
+    :param class_name:  Original class name
+    :return:            Variable name
+    """
+    if label in ("switch", "IdentifiedObject", class_name):
+        label += "_"
+    return label
+
+
+def _get_capitalized_variable_name(variable_name: str) -> str:
+    """Get the variable name with upper case first character.
+
+    Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
+    The capitalized variable name is used as name part of getter/setter in Java, and as exported Go identifier.
+
+    :param variable_name:  Original variable name
+    :return:               Capitalized variable name
+    """
+    if variable_name[0].islower():
+        variable_name = variable_name[0].upper() + variable_name[1:]
+    elif variable_name == "Name":
+        variable_name += "_"
+    return variable_name
+
+
+def _get_capitalized_inverse_role(inverse_role: str | None) -> list[str]:
+    """Get the inverse role name with upper case first character.
+
+    :param inverse_role:  Original inverse role name
+    :return:              Capitalized inverse role name as list with one element,
+                          or empty list if there is no inverse role
+    """
+    if inverse_role and "." in inverse_role:
+        inverse_class, inverse_label = inverse_role.split(".")
+        return [_get_capitalized_variable_name(_get_variable_name(inverse_label, inverse_class))]
+    return []
