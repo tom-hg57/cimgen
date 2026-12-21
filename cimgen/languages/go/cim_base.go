@@ -29,15 +29,15 @@ func (b *Base) GetId() string {
 
 // DeepMerge recursively merges the fields of two structs.
 // It merges the fields from 'new' into 'existing'.
-// Both 'existing' and 'new' must be pointers to structs.
-func DeepMerge(existing, new reflect.Value) error {
+// Both 'existingPtr' and 'newPtr' must be pointers to structs.
+func DeepMerge(existingPtr, newPtr reflect.Value) error {
 
 	// We expect pointers to structs
-	if existing.Kind() != reflect.Ptr || new.Kind() != reflect.Ptr {
+	if existingPtr.Kind() != reflect.Ptr || newPtr.Kind() != reflect.Ptr {
 		return fmt.Errorf("both existing and new must be pointers to structs")
 	}
-	existingElem := existing.Elem()
-	newElem := new.Elem()
+	existingElem := existingPtr.Elem()
+	newElem := newPtr.Elem()
 
 	if existingElem.Kind() != reflect.Struct || newElem.Kind() != reflect.Struct {
 		return fmt.Errorf("both existing and new must be structs")
@@ -62,7 +62,7 @@ func DeepMerge(existing, new reflect.Value) error {
 		return nil
 	}
 
-	return fmt.Errorf("could not merge new element into existing: types do not match (%T vs %T)", existing, new)
+	return fmt.Errorf("could not merge new element into existing: types do not match (%T vs %T)", existingPtr, newPtr)
 }
 
 func performLoopMerge(existingElem, newElem reflect.Value) {
@@ -95,7 +95,7 @@ func performLoopMerge(existingElem, newElem reflect.Value) {
 	}
 }
 
-func FindEmbeddedField(outerType reflect.Type, targetType reflect.Type) []int {
+func FindEmbeddedField(outerType, targetType reflect.Type) []int {
 	// Standardize to non-pointer types for comparison
 	if outerType.Kind() == reflect.Ptr {
 		outerType = outerType.Elem()

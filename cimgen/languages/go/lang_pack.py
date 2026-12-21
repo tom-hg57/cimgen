@@ -37,7 +37,7 @@ struct_template_file = {"filename": "go_struct.mustache", "ext": ".go"}
 type_alias_template_file = {"filename": "go_type_alias.mustache", "ext": ".go"}
 enum_template_file = {"filename": "go_enum.mustache", "ext": ".go"}
 constants_template_file = {"filename": "go_constants.mustache", "ext": ".go"}
-struct_lists_template_file = {"filename": "go_classlist.mustache", "ext": ".go"}
+struct_lists_template_file = {"filename": "go_struct_lists.mustache", "ext": ".go"}
 
 _concrete_classes: list[str] = []
 
