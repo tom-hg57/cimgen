@@ -68,3 +68,6 @@ extend-exclude = ["cimgen/languages/python/README.md"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 ignore = []
+
+[tool.pytest.ini_options]
+testpaths = ["cimgen/tests"]
