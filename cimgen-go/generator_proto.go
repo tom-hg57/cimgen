@@ -4,7 +4,11 @@
 
 package cimgen
 
-import "strings"
+import (
+	"sort"
+	"strings"
+	"text/template"
+)
 
 // GenerateProto generates Protocol Buffer source files from the CIM specification.
 func (spec *CIMSpecification) GenerateProto(outputDir string) error {
@@ -37,10 +41,11 @@ func (spec *CIMSpecification) GenerateProto(outputDir string) error {
 
 	spec.setLangTypesProto()
 
-	if err := generateFiles("proto_struct", ".proto", outputDir, spec.Classes); err != nil {
+	extraFuncs := template.FuncMap{"getProtoImports": getProtoImports}
+	if err := generateFiles("proto_struct", ".proto", outputDir, spec.Classes, extraFuncs); err != nil {
 		return err
 	}
-	if err := generateFiles("proto_enum", ".proto", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("proto_enum", ".proto", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
 	return nil
@@ -80,4 +85,24 @@ func MapDataTypeProto(s string, cimSpec *CIMSpecification) string {
 	default: // primitive string attribute
 		return "string"
 	}
+}
+
+// getProtoImports collects attribute types.
+// Each type appears only once, and the list is sorted.
+func getProtoImports(cimClass CIMClass) []string {
+	imports := make(map[string]bool)
+	for _, attr := range cimClass.Attributes {
+		if !(attr.IsPrimitive || attr.IsCIMDatatype) && attr.LangType != "string" {
+			imports[attr.DataType] = true
+		}
+	}
+	for _, e := range cimClass.EnumTypes {
+		imports[e] = true
+	}
+	result := make([]string, 0, len(imports))
+	for k := range imports {
+		result = append(result, k)
+	}
+	sort.Strings(result)
+	return result
 }

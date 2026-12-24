@@ -365,7 +365,7 @@ func (cimSpec *CIMSpecification) setMainProfile() {
 			filteredProfiles = t.Profiles
 		}
 
-		if contains(filteredProfiles, "EQ") {
+		if len(filteredProfiles) == 0 || contains(filteredProfiles, "EQ") {
 			t.MainProfile = "EQ"
 		} else {
 			sort.Strings(filteredProfiles)

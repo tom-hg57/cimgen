@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"text/template"
 )
 
 var versionNumberRegex = regexp.MustCompile(`\d+[._]\d+[._]\d+`)
@@ -48,22 +49,23 @@ func (spec *CIMSpecification) GeneratePython(outputDir string) error {
 	spec.setDefaultValuesPython()
 	spec.addNoqaToEnumValueComments()
 
-	if err := generateFiles("python_class", ".py", resourcesOutputDir, spec.Classes); err != nil {
+	if err := generateFiles("python_class", ".py", resourcesOutputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFile("python_constants", "constants.py", utilsOutputDir, spec); err != nil {
+	if err := generateFile("python_constants", "constants.py", utilsOutputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("python_profile", "profile.py", utilsOutputDir, spec); err != nil {
+	if err := generateFile("python_profile", "profile.py", utilsOutputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("python_datatype", ".py", resourcesOutputDir, spec.CIMDatatypes); err != nil {
+	extraFuncs := template.FuncMap{"getFixedImports": getFixedImports}
+	if err := generateFiles("python_datatype", ".py", resourcesOutputDir, spec.CIMDatatypes, extraFuncs); err != nil {
 		return err
 	}
-	if err := generateFiles("python_enum", ".py", resourcesOutputDir, spec.Enums); err != nil {
+	if err := generateFiles("python_enum", ".py", resourcesOutputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("python_primitive", ".py", resourcesOutputDir, spec.PrimitiveTypes); err != nil {
+	if err := generateFiles("python_primitive", ".py", resourcesOutputDir, spec.PrimitiveTypes, nil); err != nil {
 		return err
 	}
 	match := versionNumberRegex.FindString(spec.CGMESVersion)
@@ -71,7 +73,7 @@ func (spec *CIMSpecification) GeneratePython(outputDir string) error {
 		return fmt.Errorf("cannot parse %s to extract a number", spec.CGMESVersion)
 	}
 	versionNumber := strings.ReplaceAll(match, "_", ".")
-	if err := generateFile("python_init", "__init__.py", resourcesOutputDir, versionNumber); err != nil {
+	if err := generateFile("python_init", "__init__.py", resourcesOutputDir, versionNumber, nil); err != nil {
 		return err
 	}
 	return nil
@@ -90,13 +92,13 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 	spec.setLangTypesPython()
 	spec.setDefaultValuesPython()
 
-	if err := generateFiles("python_simple_class", ".py", outputDir, spec.Classes); err != nil {
+	if err := generateFiles("python_simple_class", ".py", outputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("python_simple_datatype", ".py", outputDir, spec.CIMDatatypes); err != nil {
+	if err := generateFiles("python_simple_datatype", ".py", outputDir, spec.CIMDatatypes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("python_simple_enum", ".py", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("python_simple_enum", ".py", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
 	primitiveTypes := make(map[string]*CIMPrimitive, len(spec.PrimitiveTypes))
@@ -105,16 +107,16 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 			primitiveTypes[k] = t
 		}
 	}
-	if err := generateFiles("python_simple_primitive", ".py", outputDir, primitiveTypes); err != nil {
+	if err := generateFiles("python_simple_primitive", ".py", outputDir, primitiveTypes, nil); err != nil {
 		return err
 	}
-	if err := generateFile("python_simple_constants", "CimConstants.py", outputDir, spec); err != nil {
+	if err := generateFile("python_simple_constants", "CimConstants.py", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("python_simple_baseclass", "Base.py", outputDir, spec); err != nil {
+	if err := generateFile("python_simple_baseclass", "Base.py", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("python_simple_profiles", "CGMESProfile.py", outputDir, spec); err != nil {
+	if err := generateFile("python_simple_profiles", "CGMESProfile.py", outputDir, spec, nil); err != nil {
 		return err
 	}
 	allTypes := []string{"Base"}
@@ -133,7 +135,7 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 		}
 	}
 	sort.Strings(allTypes)
-	if err := generateFile("python_simple_init", "__init__.py", outputDir, allTypes); err != nil {
+	if err := generateFile("python_simple_init", "__init__.py", outputDir, allTypes, nil); err != nil {
 		return err
 	}
 	return nil
@@ -233,4 +235,21 @@ func (cimSpec *CIMSpecification) addNoqaToEnumValueComments() {
 			}
 		}
 	}
+}
+
+// getFixedImports collects the class names of all fixed attributes.
+// Each class name appears only once, and the list is sorted.
+func getFixedImports(cimType CIMDatatype) []string {
+	imports := make(map[string]bool)
+	for _, attr := range cimType.Attributes {
+		if attr.IsFixed {
+			imports[attr.RDFRange] = true
+		}
+	}
+	result := make([]string, 0, len(imports))
+	for k := range imports {
+		result = append(result, k)
+	}
+	sort.Strings(result)
+	return result
 }

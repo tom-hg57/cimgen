@@ -28,19 +28,19 @@ func (spec *CIMSpecification) GenerateGo(outputDir string) error {
 
 	spec.setLangTypesGo()
 
-	if err := generateFiles("go_struct", ".go", outputDir, spec.Classes); err != nil {
+	if err := generateFiles("go_struct", ".go", outputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFile("go_struct_lists", "cim_struct_lists.go", outputDir, spec); err != nil {
+	if err := generateFile("go_struct_lists", "cim_struct_lists.go", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("go_enum", ".go", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("go_enum", ".go", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("go_type_alias", ".go", outputDir, spec.CIMDatatypes); err != nil {
+	if err := generateFiles("go_type_alias", ".go", outputDir, spec.CIMDatatypes, nil); err != nil {
 		return err
 	}
-	if err := generateFile("go_constants", "cim_constants.go", outputDir, spec); err != nil {
+	if err := generateFile("go_constants", "cim_constants.go", outputDir, spec, nil); err != nil {
 		return err
 	}
 	return nil
