@@ -202,7 +202,7 @@ class CIMComponentDefinition:
         self.attribute_list: list[dict] = []
         self.comment: str = rdfs_entry.comment()
         self.enum_instance_list: list[dict] = []
-        self.origin_list: list[str] = []
+        self.profile_list: list[str] = []
         self.superclass: str = rdfs_entry.subclass_of()
         self.superclass_list: list[str] = []
         self.subclass_list: list[str] = []
@@ -225,11 +225,11 @@ class CIMComponentDefinition:
         instance["index"] = len(self.enum_instance_list)
         self.enum_instance_list.append(instance)
 
-    def origins(self) -> list[str]:
-        return self.origin_list
+    def profiles(self) -> list[str]:
+        return self.profile_list
 
-    def add_origin(self, origin: str) -> None:
-        self.origin_list.append(origin)
+    def add_profile(self, profile: str) -> None:
+        self.profile_list.append(profile)
 
     def subclass_of(self) -> str:
         return self.superclass
@@ -457,7 +457,7 @@ def _write_all_files(
             "attributes": elem_dict[class_name].attributes(),
             "class_location": lang_pack.get_class_location(class_name, elem_dict, version),
             "class_name": class_name,
-            "class_origin": _get_sorted_profile_keys(elem_dict[class_name].origins()),
+            "class_profile": _get_sorted_profile_keys(elem_dict[class_name].profiles()),
             "class_namespace": _get_namespace(elem_dict[class_name].namespace),
             "enum_instances": elem_dict[class_name].enum_instances(),
             "is_an_enum_class": elem_dict[class_name].is_an_enum_class(),
@@ -506,7 +506,7 @@ def _write_all_files(
             attribute["is_attribute_with_inverse_list"] = _get_bool_string(
                 _is_attribute_with_inverse_list(attribute, elem_dict)
             )
-            attribute["attr_origin"] = _get_sorted_profile_keys(attribute["attr_origin"])
+            attribute["attr_profile"] = _get_sorted_profile_keys(attribute["attr_profile"])
             _check_inverse_role_used(attribute, elem_dict)
 
         class_details["attributes"].sort(key=lambda d: d["label"])
@@ -543,7 +543,7 @@ def _merge_profiles_and_classes(
 
     This function merges the classes defined in more than one profile file into one class
     with all attributes defined in any profile.
-    The origin of the class definitions and the origin of the attributes of a class are tracked
+    The profile of the class definitions and the profile of the attributes of a class are tracked
     and used to generate the possible profile list used for the serialization.
 
     :param profiles_array: List of profiles containing class infos.
@@ -553,22 +553,22 @@ def _merge_profiles_and_classes(
     # Iterate through array elements
     for elem_dict in profiles_array:
         # Iterate over profile names
-        for origin, new_class_dict in elem_dict.items():
+        for profile, new_class_dict in elem_dict.items():
             # Iterate over classes and check for multiple class definitions
             for class_key, new_class_infos in new_class_dict.items():
                 if class_key in class_dict:
-                    _merge_class_infos(class_dict[class_key], new_class_infos, origin)
+                    _merge_class_infos(class_dict[class_key], new_class_infos, profile)
                 else:
-                    # store new class and origin
-                    new_class_infos.add_origin(origin)
+                    # store new class and profile
+                    new_class_infos.add_profile(profile)
                     for attr in new_class_infos.attributes():
-                        attr["attr_origin"] = [origin]
+                        attr["attr_profile"] = [profile]
                     class_dict[class_key] = new_class_infos
     return class_dict
 
 
 def _merge_class_infos(
-    class_infos: CIMComponentDefinition, new_class_infos: CIMComponentDefinition, origin: str
+    class_infos: CIMComponentDefinition, new_class_infos: CIMComponentDefinition, profile: str
 ) -> None:
     """Merge infos of a class with class infos from another profile file.
 
@@ -587,21 +587,21 @@ def _merge_class_infos(
         class_infos.comment = new_class_infos.comment
     if class_infos.stereotype in ("", "abstract", "Description") and new_class_infos.stereotype:
         class_infos.stereotype = new_class_infos.stereotype
-    if origin not in class_infos.origins():
-        class_infos.add_origin(origin)
+    if profile not in class_infos.profiles():
+        class_infos.add_profile(profile)
     _check_merge_class(class_infos, new_class_infos)
     for new_attr in new_class_infos.attributes():
         for attr in class_infos.attributes():
             if attr["label"] == new_attr["label"]:
-                # attribute already in attributes list, check if origin is new
-                origin_list = attr["attr_origin"]
-                if origin not in origin_list:
-                    origin_list.append(origin)
+                # attribute already in attributes list, check if profile is new
+                profile_list = attr["attr_profile"]
+                if profile not in profile_list:
+                    profile_list.append(profile)
                 _check_merge_attribute(class_infos.about, attr, new_attr)
                 break
         else:
             # new attribute
-            new_attr["attr_origin"] = [origin]
+            new_attr["attr_profile"] = [profile]
             class_infos.add_attribute(new_attr)
     for new_enum in new_class_infos.enum_instances():
         for enum in class_infos.enum_instances():
@@ -652,7 +652,7 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
     This function uses package xmltodict to parse the RDF files. The _parse_rdf function sorts the classes to
     the corresponding packages. Since multiple files can be read, e.g. Equipment Core and Equipment Short Circuit, the
     classes of these profiles are merged into one profile with _merge_profiles. After that the _merge_classes
-    function merges classes defined in multiple profiles into one class and tracks the origin of the class and their
+    function merges classes defined in multiple profiles into one class and tracks the profile of the class and their
     attributes. This information is stored in the class variable possibleProfileList and used for serialization.
     For more information see the cimexport function in the cimpy package. Finally the _write_all_files function
     extracts all information needed for the creation of the language specific files and creates them
@@ -687,18 +687,18 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
         parsed = _parse_rdf(parse_result, version)
         profiles_array.append(parsed)
 
-    # merge classes from different profiles into one class and track origin of the classes and their attributes
-    class_dict_with_origins = _merge_profiles_and_classes(profiles_array)
+    # merge classes from different profiles into one class and track profile of the classes and their attributes
+    class_dict_with_profiles = _merge_profiles_and_classes(profiles_array)
 
-    # Flter out attributes with invalid inverse roles
-    _check_inverse_roles(class_dict_with_origins)
+    # Filter out attributes with invalid inverse roles
+    _check_inverse_roles(class_dict_with_profiles)
 
     # recursively add the superclasses of superclasses and the subclasses of subclasses
-    _add_superclasses_of_superclasses(class_dict_with_origins)
-    _add_subclasses_of_subclasses(class_dict_with_origins)
+    _add_superclasses_of_superclasses(class_dict_with_profiles)
+    _add_subclasses_of_subclasses(class_dict_with_profiles)
 
     # get information for writing language specific files and write these files
-    _write_all_files(class_dict_with_origins, lang_pack, output_path, version)
+    _write_all_files(class_dict_with_profiles, lang_pack, output_path, version)
 
     lang_pack.resolve_headers(output_path, version)
 
@@ -742,14 +742,14 @@ def _get_recommended_class_profiles(elem_dict: dict[str, CIMComponentDefinition]
     That's why attributes that only belong to one profile are skipped in the search algorithm.
 
     :param elem_dict: Information about all classes.
-                      Used are here possible class profiles (elem_dict[class_name].origins()),
-                      possible attribute profiles (elem_dict[class_name].attributes()[*]["attr_origin"])
+                      Used are here possible class profiles (elem_dict[class_name].profiles()),
+                      possible attribute profiles (elem_dict[class_name].attributes()[*]["attr_profile"])
                       and the superclass of each class (elem_dict[class_name].subclass_of()).
     :return:          Mapping of class to profile.
     """
     recommended_class_profiles: dict[str, str] = {}
     for class_name in elem_dict.keys():
-        class_profiles = elem_dict[class_name].origins()
+        class_profiles = elem_dict[class_name].profiles()
         if len(class_profiles) == 1:
             recommended_class_profiles[class_name] = class_profiles[0]
             continue
@@ -759,7 +759,7 @@ def _get_recommended_class_profiles(elem_dict: dict[str, CIMComponentDefinition]
         name = class_name
         while name:
             for attribute in elem_dict[name].attributes():
-                profiles = attribute["attr_origin"]
+                profiles = attribute["attr_profile"]
                 ambiguous_profile = len(profiles) > 1
                 for profile in profiles:
                     # Use condition attribute["is_used"]? For CGMES 2.4.13/2.4.15/3.0.0 the results wouldn't change!
@@ -1050,7 +1050,7 @@ def _check_merge_attribute(class_name: str, attr: dict, new_attr: dict) -> None:
     """
     name = attr["label"]
     for k, v in attr.items():
-        if k in ("attr_origin", "multiplicity", "stereotype"):
+        if k in ("attr_profile", "multiplicity", "stereotype"):
             continue
         v_new = new_attr.get(k)
         if v != v_new:

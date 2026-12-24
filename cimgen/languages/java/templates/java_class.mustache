@@ -408,9 +408,9 @@ public class {{class_name}} extends {{subclass_of}} {
 {{#attributes}}
         {
             Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{#attr_origin}}
+{{#attr_profile}}
             profiles.add(CGMESProfile.{{.}});
-{{/attr_origin}}
+{{/attr_profile}}
 {{#is_primitive_attribute}}
             map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, true, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_primitive_attribute}}
@@ -446,9 +446,9 @@ public class {{class_name}} extends {{subclass_of}} {
     private static final Set<CGMESProfile> POSSIBLE_PROFILES;
     static {
         Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{#class_origin}}
+{{#class_profile}}
         profiles.add(CGMESProfile.{{.}});
-{{/class_origin}}
+{{/class_profile}}
         POSSIBLE_PROFILES = Collections.unmodifiableSet(profiles);
     }
 

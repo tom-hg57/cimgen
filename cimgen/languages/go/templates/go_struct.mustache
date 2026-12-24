@@ -48,9 +48,9 @@ var info{{class_name}} = CIMTypeInfo{
 	SuperType: "{{subclass_of}}",
 	Origin: "{{recommended_class_profile}}",
 	Origins: []string{
-{{#class_origin}}
+{{#class_profile}}
 		"{{.}}",
-{{/class_origin}}
+{{/class_profile}}
 	},
 	Attributes: map[string]CIMAttributeInfo{
 {{#attributes}}
