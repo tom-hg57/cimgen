@@ -76,7 +76,7 @@ func main() {
 
 	// Set default output directory for cgmes_v2_4_15 and cgmes_v3_0_0
 	if outputDir == "" {
-		outputDir = "output/" + language
+		outputDir = "_output/" + language
 		if cgmesVersion == CGMES2 {
 			outputDir += "/v2"
 		} else if cgmesVersion == CGMES3 {
