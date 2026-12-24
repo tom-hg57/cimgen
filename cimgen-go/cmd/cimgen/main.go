@@ -106,28 +106,7 @@ func run(schemaPattern, language, cgmesVersion, outputDir string) error {
 		return fmt.Errorf("failed to import CIM schema files: %w", err)
 	}
 
-	type generatorFunc func(spec *cimgen.CIMSpecification, outputDir string) error
-
-	generators := map[string]generatorFunc{
-		"go":            (*cimgen.CIMSpecification).GenerateGo,
-		"python":        (*cimgen.CIMSpecification).GeneratePython,
-		"python-simple": (*cimgen.CIMSpecification).GeneratePythonSimple,
-		"proto":         (*cimgen.CIMSpecification).GenerateProto,
-		"java":          (*cimgen.CIMSpecification).GenerateJava,
-		"javadb":        (*cimgen.CIMSpecification).GenerateJavaDB,
-		"cpp":           (*cimgen.CIMSpecification).GenerateCpp,
-		"js": func(spec *cimgen.CIMSpecification, outputDir string) error {
-			slog.Warn("Javascript generation is experimental")
-			return spec.GenerateJavaScript(outputDir)
-		},
-	}
-
-	generator, ok := generators[language]
-	if !ok {
-		return fmt.Errorf("unsupported language: %s", language)
-	}
-
-	if err := generator(cimSpec, outputDir); err != nil {
+	if err := cimSpec.CimGenerate(language, outputDir); err != nil {
 		return fmt.Errorf("failed to generate %s code: %w", language, err)
 	}
 

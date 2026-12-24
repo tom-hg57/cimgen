@@ -16,6 +16,31 @@ import (
 	"text/template"
 )
 
+type generatorFunc func(spec *CIMSpecification, outputDir string) error
+
+var generators = map[string]generatorFunc{
+	"cpp":           (*CIMSpecification).GenerateCpp,
+	"go":            (*CIMSpecification).GenerateGo,
+	"java":          (*CIMSpecification).GenerateJava,
+	"javadb":        (*CIMSpecification).GenerateJavaDB,
+	"js":            (*CIMSpecification).GenerateJavaScript,
+	"proto":         (*CIMSpecification).GenerateProto,
+	"python":        (*CIMSpecification).GeneratePython,
+	"python-simple": (*CIMSpecification).GeneratePythonSimple,
+}
+
+func (spec *CIMSpecification) CimGenerate(lang, outputDir string) error {
+	generator, ok := generators[lang]
+	if !ok {
+		return fmt.Errorf("unknown language: %s", lang)
+	}
+
+	if err := generator(spec, outputDir); err != nil {
+		return fmt.Errorf("failed to generate %s code: %w", lang, err)
+	}
+	return nil
+}
+
 func createOutputDir(outputDir string) error {
 	if _, err := os.Stat(outputDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(outputDir, 0755); err != nil {

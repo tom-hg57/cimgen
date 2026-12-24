@@ -36,7 +36,7 @@ def test_generate(tmp_path: Path, lang_pack: ModuleType, version: str, schema: s
 
 def _generate(output_path: Path, lang_pack: ModuleType, version: str, schema: Path, expected_hash: str) -> None:
     """CIM code generation test"""
-    print(f"Schema: {schema}")
+    print(f"Schema pattern: {schema}")
     print(f"Generated source files in: {output_path}")
 
     cim_generate(str(schema), str(output_path), version, lang_pack)
