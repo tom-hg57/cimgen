@@ -37,7 +37,7 @@ func (spec *CIMSpecification) GenerateProto(outputDir string) error {
 
 	spec.setLangTypesProto()
 
-	if err := generateFiles("proto_struct", ".proto", outputDir, spec.Types); err != nil {
+	if err := generateFiles("proto_struct", ".proto", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("proto_enum", ".proto", outputDir, spec.Enums); err != nil {
@@ -48,7 +48,7 @@ func (spec *CIMSpecification) GenerateProto(outputDir string) error {
 
 // setLangTypesProto sets types for attributes based on their data types for Protocol Buffer code generation.
 func (cimSpec *CIMSpecification) setLangTypesProto() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.UseIDReference {
 				attr.LangType = "string"

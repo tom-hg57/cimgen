@@ -28,7 +28,7 @@ func (spec *CIMSpecification) GenerateGo(outputDir string) error {
 
 	spec.setLangTypesGo()
 
-	if err := generateFiles("go_struct", ".go", outputDir, spec.Types); err != nil {
+	if err := generateFiles("go_struct", ".go", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFile("go_struct_lists", "cim_struct_lists.go", outputDir, spec); err != nil {
@@ -48,7 +48,7 @@ func (spec *CIMSpecification) GenerateGo(outputDir string) error {
 
 // setLangTypesGo sets types for attributes based on their data types for Go code generation.
 func (cimSpec *CIMSpecification) setLangTypesGo() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "[]" + MapDataTypeGo(attr.DataType)

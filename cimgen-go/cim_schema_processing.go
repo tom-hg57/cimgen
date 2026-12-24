@@ -17,11 +17,11 @@ func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.determineDataTypes()
 	cimSpec.checkDataTypes()
 	cimSpec.checkInverseRoles()
-	cimSpec.addOriginsOfAttributes()
+	cimSpec.addProfilesOfAttributes()
 	cimSpec.setProfilePriorities()
 
-	cimSpec.reorderOrigins()
-	cimSpec.setMainOrigin()
+	cimSpec.reorderProfiles()
+	cimSpec.setMainProfile()
 
 	cimSpec.setHasInverseRole()
 	cimSpec.setHasClassAttributes()
@@ -40,12 +40,12 @@ func (cimSpec *CIMSpecification) postprocess() {
 
 // removeCircularDependencies removes circular dependencies in the CIM specification
 // by using ID references for attributes that cause circular dependencies.
-// It iterates over all CIMTypes and their attributes, and if an attribute's data
+// It iterates over all CIMClasses and their attributes, and if an attribute's data
 // type cannot be mapped to a primitive type, it marks the attribute to use an ID reference
-// instead of a direct reference to the CIMType. This helps to break circular dependencies
+// instead of a direct reference to the CIMClass. This helps to break circular dependencies
 // and allows for successful code generation.
 func (cimSpec *CIMSpecification) removeCircularDependencies() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if !attr.IsPrimitive && !attr.IsEnumValue && !attr.IsCIMDatatype {
 				attr.UseIDReference = true
@@ -80,7 +80,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	}
 
 	// then, determine attribute data types
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
@@ -121,7 +121,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 
 	// collect PrimitiveTypes and CIMDatatypes from attributes only once
 	// and assign this to the PrimitiveTypes and CIMDatatypes slices
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		primitiveTypeSet := make(map[string]struct{})
 		CIMDatatypeSet := make(map[string]struct{})
 		enumTypeSet := make(map[string]struct{})
@@ -155,10 +155,10 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 
 // checkDataTypes filters out attributes with not existing datatype.
 func (cimSpec *CIMSpecification) checkDataTypes() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
 			if attr.IsClass || attr.IsList {
-				if _, ok := cimSpec.Types[attr.DataType]; !ok {
+				if _, ok := cimSpec.Classes[attr.DataType]; !ok {
 					slog.Error("Class as type of attribute not found", "class", attr.DataType, "attribute", attr.Id)
 					return true // delete attribute because of not existing datatype
 				}
@@ -172,7 +172,7 @@ func (cimSpec *CIMSpecification) checkDataTypes() {
 func (cimSpec *CIMSpecification) checkInverseRoles() {
 	for {
 		deleted := false
-		for _, t := range cimSpec.Types {
+		for _, t := range cimSpec.Classes {
 			origLen := len(t.Attributes)
 			t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
 				return !cimSpec.checkInverseInverseRole(attr)
@@ -200,13 +200,13 @@ func (cimSpec *CIMSpecification) checkInverseInverseRole(attr *CIMAttribute) boo
 	inverseClass := parts[0]
 	inverseLabel := parts[1]
 
-	targetType, ok := cimSpec.Types[inverseClass]
+	targetClass, ok := cimSpec.Classes[inverseClass]
 	if !ok {
 		slog.Error("Class for inverse role not found", "class", inverseClass, "inverseRole", attr.CIMInverseRole)
 		return false
 	}
 
-	for _, inverseAttr := range targetType.Attributes {
+	for _, inverseAttr := range targetClass.Attributes {
 		if inverseAttr.Label == inverseLabel {
 			if inverseAttr.CIMInverseRole != attr.Id {
 				slog.Error("Wrong inverse role of inverse role",
@@ -250,85 +250,85 @@ func isEnumType(typeStr string, cimSpec *CIMSpecification) bool {
 	return false
 }
 
-// addOriginsOfAttributes adds the origins of attributes to their parent CIMType's Origins field.
-func (cimSpec *CIMSpecification) addOriginsOfAttributes() {
-	for _, t := range cimSpec.Types {
-		originSet := make(map[string]struct{})
-		// add origins of CIMType first
-		for _, origin := range t.Origins {
-			originSet[origin] = struct{}{}
+// addProfilesOfAttributes adds the profiles of attributes to their parent CIMClass's Profiles field.
+func (cimSpec *CIMSpecification) addProfilesOfAttributes() {
+	for _, t := range cimSpec.Classes {
+		profileSet := make(map[string]struct{})
+		// add profiles of CIMClass first
+		for _, profile := range t.Profiles {
+			profileSet[profile] = struct{}{}
 		}
-		// add origins of attributes
+		// add profiles of attributes
 		for _, attr := range t.Attributes {
-			for _, origin := range attr.Origins {
-				originSet[origin] = struct{}{}
+			for _, profile := range attr.Profiles {
+				profileSet[profile] = struct{}{}
 			}
 		}
 		// convert set to slice
-		t.Origins = make([]string, 0, len(originSet))
-		for origin := range originSet {
-			t.Origins = append(t.Origins, origin)
+		t.Profiles = make([]string, 0, len(profileSet))
+		for profile := range profileSet {
+			t.Profiles = append(t.Profiles, profile)
 		}
 	}
 }
 
-// sortOrigins sorts a slice of ontology keywords based on ontology priority.
-func (cimSpec *CIMSpecification) sortOrigins(origins []string) {
-	sort.Slice(origins, func(i, j int) bool {
+// sortProfiles sorts a slice of ontology keywords based on ontology priority.
+func (cimSpec *CIMSpecification) sortProfiles(profiles []string) {
+	sort.Slice(profiles, func(i, j int) bool {
 		var priorityI, priorityJ int
-		if ont, ok := cimSpec.Ontologies[origins[i]]; ok && ont != nil {
+		if ont, ok := cimSpec.Ontologies[profiles[i]]; ok && ont != nil {
 			priorityI = ont.Priority
 		}
-		if ont, ok := cimSpec.Ontologies[origins[j]]; ok && ont != nil {
+		if ont, ok := cimSpec.Ontologies[profiles[j]]; ok && ont != nil {
 			priorityJ = ont.Priority
 		}
 		return priorityI < priorityJ
 	})
 }
 
-// reorderOrigins reorders the Origins field of CIMTypes, CIMDatatypes, and CIMPrimitives
-// based on the priority of the ontologies, as well as the Origins field of their attributes.
-func (cimSpec *CIMSpecification) reorderOrigins() {
-	for _, t := range cimSpec.Types {
-		cimSpec.sortOrigins(t.Origins)
-		// reorder the Origins field of each attribute
+// reorderProfiles reorders the Profiles field of CIMClasses, CIMDatatypes, and CIMPrimitives
+// based on the priority of the ontologies, as well as the Profiles field of their attributes.
+func (cimSpec *CIMSpecification) reorderProfiles() {
+	for _, t := range cimSpec.Classes {
+		cimSpec.sortProfiles(t.Profiles)
+		// reorder the Profiles field of each attribute
 		for _, attr := range t.Attributes {
-			cimSpec.sortOrigins(attr.Origins)
+			cimSpec.sortProfiles(attr.Profiles)
 		}
 	}
 	for _, et := range cimSpec.Enums {
-		cimSpec.sortOrigins(et.Origins)
+		cimSpec.sortProfiles(et.Profiles)
 	}
 	for _, dt := range cimSpec.CIMDatatypes {
-		cimSpec.sortOrigins(dt.Origins)
+		cimSpec.sortProfiles(dt.Profiles)
 		for _, attr := range dt.Attributes {
-			cimSpec.sortOrigins(attr.Origins)
+			cimSpec.sortProfiles(attr.Profiles)
 		}
 	}
 	for _, pt := range cimSpec.PrimitiveTypes {
-		cimSpec.sortOrigins(pt.Origins)
+		cimSpec.sortProfiles(pt.Profiles)
 	}
 }
 
-// setMainOrigin selects the main origin for each CIMType based on the Origins field of the attributes.
-// The origin that appears most frequently in the Origins field of the attributes is selected as the main origin.
-// If there is a tie, the first origin in the list is selected.
-// Only the attributes are considered that have more than one entry in the Origins field.
-// If "EQ" is among the most frequent origins, it is selected as the main origin.
-// Otherwise, the first origin in alphabetical order is selected.
-// This function updates the MainOrigin field of each CIMType accordingly.
-func (cimSpec *CIMSpecification) setMainOrigin() {
-	for _, t := range cimSpec.Types {
+// setMainProfile selects the main profile for each CIMClass based on the Profiles field of the attributes.
+// The profile that appears most frequently in the Profiles field of the attributes is selected as the main profile.
+// If there is a tie, the first profile in the list is selected.
+// Only the attributes are considered that have more than one entry in the Profiles field.
+// If "EQ" is among the most frequent profiles, it is selected as the main profile.
+// Otherwise, the first profile in alphabetical order is selected.
+// This function updates the MainProfile field of each CIMClass accordingly.
+func (cimSpec *CIMSpecification) setMainProfile() {
+	for _, t := range cimSpec.Classes {
 
-		originCount := make(map[string]int)
+		profileCount := make(map[string]int)
 		tmpType := t
 		id := t.Id
 		for id != "" {
 			for _, attr := range tmpType.Attributes {
-				if len(attr.Origins) > 1 {
-					for _, origin := range attr.Origins {
-						if contains(t.Origins, origin) {
-							originCount[origin]++
+				if len(attr.Profiles) > 1 {
+					for _, profile := range attr.Profiles {
+						if contains(t.Profiles, profile) {
+							profileCount[profile]++
 						}
 
 					}
@@ -336,7 +336,7 @@ func (cimSpec *CIMSpecification) setMainOrigin() {
 			}
 			// Move to the super type to check its attributes
 			if tmpType.SuperType != "" {
-				if superType, ok := cimSpec.Types[tmpType.SuperType]; ok {
+				if superType, ok := cimSpec.Classes[tmpType.SuperType]; ok {
 					tmpType = superType
 					id = tmpType.Id
 				} else {
@@ -347,29 +347,29 @@ func (cimSpec *CIMSpecification) setMainOrigin() {
 			}
 		}
 
-		filteredOrigins := make([]string, 0, len(t.Origins))
-		if len(originCount) > 0 {
+		filteredProfiles := make([]string, 0, len(t.Profiles))
+		if len(profileCount) > 0 {
 			maxCount := 0
-			for _, count := range originCount {
+			for _, count := range profileCount {
 				if count > maxCount {
 					maxCount = count
 				}
 			}
 
-			for origin, count := range originCount {
+			for profile, count := range profileCount {
 				if count == maxCount {
-					filteredOrigins = append(filteredOrigins, origin)
+					filteredProfiles = append(filteredProfiles, profile)
 				}
 			}
 		} else {
-			filteredOrigins = t.Origins
+			filteredProfiles = t.Profiles
 		}
 
-		if contains(filteredOrigins, "EQ") {
-			t.MainOrigin = "EQ"
+		if contains(filteredProfiles, "EQ") {
+			t.MainProfile = "EQ"
 		} else {
-			sort.Strings(filteredOrigins)
-			t.MainOrigin = filteredOrigins[0]
+			sort.Strings(filteredProfiles)
+			t.MainProfile = filteredProfiles[0]
 		}
 	}
 }
@@ -384,9 +384,9 @@ func contains(slice []string, str string) bool {
 	return false
 }
 
-// sortAttributes sorts the attributes of each CIMType and CIMDatatype by their Id.
+// sortAttributes sorts the attributes of each CIMClass and CIMDatatype by their Id.
 func (cimSpec *CIMSpecification) sortAttributes() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		sort.Slice(t.Attributes, func(i, j int) bool {
 			return t.Attributes[i].Id < t.Attributes[j].Id
 		})
@@ -398,11 +398,11 @@ func (cimSpec *CIMSpecification) sortAttributes() {
 	}
 }
 
-// setHasInverseRole iterates over all CIMTypes and attributes
+// setHasInverseRole iterates over all CIMClasses and attributes
 // and sets the HasInverseRole flag if the InverseRole field is not empty.
 // It also extracts the InverseRoleAttribute from the InverseRole field.
 func (cimSpec *CIMSpecification) setHasInverseRole() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.CIMInverseRole != "" {
 				attr.HasInverseRole = true
@@ -420,7 +420,7 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 
 // setHasClassAttributes sets the IsClass flag for attributes based on their CIMDataType.
 func (cimSpec *CIMSpecification) setHasClassAttributes() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsClass && !attr.IsList {
 				t.HasClassAttributes = true
@@ -445,7 +445,7 @@ func (cimSpec *CIMSpecification) setIsFixedAttributes() {
 func (cimSpec *CIMSpecification) setMissingNamespaces() {
 
 	usedNamespacesSet := make(map[string]bool)
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		t.Namespace = cimSpec.setMissingNamespace(t.Namespace)
 		usedNamespacesSet[t.Namespace] = true
 		for _, attr := range t.Attributes {
@@ -541,7 +541,7 @@ func (cimSpec *CIMSpecification) setProfilePriorities() {
 // setIsInverseRoleAttributeList sets the IsInverseRoleAttributeList flag for attributes
 // based on whether their inverse role attribute is a list.
 func (cimSpec *CIMSpecification) setIsInverseRoleAttributeList() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if cimSpec.isAttributeWithInverseList(attr) {
 				attr.IsInverseRoleAttributeList = true
@@ -561,7 +561,7 @@ func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) boo
 		inverseType := parts[0]
 		inverseLabel := parts[1]
 
-		if t, ok := cimSpec.Types[inverseType]; ok {
+		if t, ok := cimSpec.Classes[inverseType]; ok {
 			for _, inverseAttr := range t.Attributes {
 				if inverseAttr.Label == inverseLabel {
 					if inverseAttr.IsList {
@@ -582,7 +582,7 @@ func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) boo
 // Some label names are not allowed as name of a variable.
 // Prevent collision of attribute and class name (e.g. AvailabilitySchedule in profile AvailabilitySchedule).
 func (cimSpec *CIMSpecification) setVariableName() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			attr.VariableName = variableName(attr.Label, t.Id)
 		}
@@ -600,7 +600,7 @@ func variableName(label, typeName string) string {
 // Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
 // CapitalizedVariableName is used as name part of getter/setter in Java, and as exported Go identifier.
 func (cimSpec *CIMSpecification) setCapitalizedVariableName() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			attr.CapitalizedVariableName = capitalizedVariableName(attr.VariableName)
 		}
@@ -619,7 +619,7 @@ func capitalizedVariableName(variableName string) string {
 // setTableName name of the database table for a class name.
 // Some class names are not allowed as name of a database table.
 func (cimSpec *CIMSpecification) setTableName() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		if t.Id == "Limit" || t.Id == "Resource" {
 			t.TableName = t.Id + "_"
 		} else {
@@ -631,7 +631,7 @@ func (cimSpec *CIMSpecification) setTableName() {
 // setColumnName sets the name of the database column for a label.
 // Some label names are not allowed as name of a database column.
 func (cimSpec *CIMSpecification) setColumnName() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.Label == "mode" || attr.Label == "number" || attr.Label == "order" || attr.Label == "value" {
 				attr.ColumnName = attr.Label + "_"
@@ -646,14 +646,14 @@ func (cimSpec *CIMSpecification) setColumnName() {
 // The algorithm searches supertypes of supertypes recursively. The resulting lists are set as
 // attribute SuperTypes in the type definition. They are sorted upwards according to the hierarchy.
 func (cimSpec *CIMSpecification) setSuperTypesOfSuperTypes() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		superTypes := make([]string, 0)
 		visited := make(map[string]bool)
 		current := t.SuperType
 		for current != "" && !visited[current] {
 			visited[current] = true
 			superTypes = append(superTypes, current)
-			if parent, ok := cimSpec.Types[current]; ok {
+			if parent, ok := cimSpec.Classes[current]; ok {
 				current = parent.SuperType
 			} else {
 				break
@@ -669,12 +669,12 @@ func (cimSpec *CIMSpecification) setSuperTypesOfSuperTypes() {
 // attribute SubTypes in the type definition. They are sorted alphabetically.
 func (cimSpec *CIMSpecification) setSubTypesOfSubTypes() {
 	subTypesMap := make(map[string][]string)
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, superType := range t.SuperTypes {
 			subTypesMap[superType] = append(subTypesMap[superType], t.Id)
 		}
 	}
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		if subs, ok := subTypesMap[t.Id]; ok {
 			sort.Strings(subs)
 			t.SubTypes = subs

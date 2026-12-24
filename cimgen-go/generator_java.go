@@ -51,7 +51,7 @@ func (spec *CIMSpecification) GenerateJava(outputDir string) error {
 
 	spec.setLangTypesJava()
 
-	if err := generateFiles("java_class", ".java", outputDir, spec.Types); err != nil {
+	if err := generateFiles("java_class", ".java", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("java_enum", ".java", enumOutputDir, spec.Enums); err != nil {
@@ -114,7 +114,7 @@ func (spec *CIMSpecification) GenerateJavaDB(outputDir string) error {
 
 	spec.setLangTypesJava()
 
-	if err := generateFiles("javadb_class", ".java", outputDir, spec.Types); err != nil {
+	if err := generateFiles("javadb_class", ".java", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("javadb_enum", ".java", enumOutputDir, spec.Enums); err != nil {
@@ -134,7 +134,7 @@ func (spec *CIMSpecification) GenerateJavaDB(outputDir string) error {
 
 // setLangTypesJava sets types for attributes based on their data types for Java code generation.
 func (cimSpec *CIMSpecification) setLangTypesJava() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "HashSet"

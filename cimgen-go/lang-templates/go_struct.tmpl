@@ -36,9 +36,9 @@ var info{{.Id}} = CIMTypeInfo{
 	Namespace: "{{.Namespace}}",
 	Comment: "{{.Comment}}",
 	SuperType: "{{.SuperType}}",
-	Origin: "{{.MainOrigin}}",
+	Origin: "{{.MainProfile}}",
 	Origins: []string{
-{{- range .Origins}}
+{{- range .Profiles}}
 		"{{.}}",
 {{- end}}
 	},

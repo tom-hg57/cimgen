@@ -136,14 +136,14 @@ func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]
 		"wrapAndIndent":     wrapAndIndent,
 		"joinAttributesCpp": joinAttributesCpp,
 		"add":               func(a, b int) int { return a + b },
-		"getProtoImports": func(cimType CIMType) []string {
+		"getProtoImports": func(cimClass CIMClass) []string {
 			imports := make(map[string]bool)
-			for _, attr := range cimType.Attributes {
+			for _, attr := range cimClass.Attributes {
 				if !(attr.IsPrimitive || attr.IsCIMDatatype) && attr.LangType != "string" {
 					imports[attr.DataType] = true
 				}
 			}
-			for _, e := range cimType.EnumTypes {
+			for _, e := range cimClass.EnumTypes {
 				imports[e] = true
 			}
 			result := make([]string, 0, len(imports))
@@ -153,15 +153,15 @@ func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]
 			sort.Strings(result)
 			return result
 		},
-		"getCppImports": func(cimType CIMType) []string {
+		"getCppImports": func(cimClass CIMClass) []string {
 			result := make([]string, 0)
-			for _, t := range cimType.PrimitiveTypes {
+			for _, t := range cimClass.PrimitiveTypes {
 				result = append(result, t)
 			}
-			for _, t := range cimType.CIMDatatypes {
+			for _, t := range cimClass.CIMDatatypes {
 				result = append(result, t)
 			}
-			for _, t := range cimType.EnumTypes {
+			for _, t := range cimClass.EnumTypes {
 				result = append(result, t)
 			}
 			sort.Strings(result)

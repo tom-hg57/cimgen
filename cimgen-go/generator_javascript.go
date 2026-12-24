@@ -16,7 +16,7 @@ func (spec *CIMSpecification) GenerateJavaScript(outputDir string) error {
 
 	// TODO spec.setLangTypesJS()
 
-	if err := generateFiles("js_class", ".js", outputDir, spec.Types); err != nil {
+	if err := generateFiles("js_class", ".js", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("js_datatype", ".js", outputDir, spec.CIMDatatypes); err != nil {

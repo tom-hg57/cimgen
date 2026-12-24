@@ -7,21 +7,22 @@ package cimgen
 import (
 	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"testing"
 )
 
 func TestSchemaImportCGMES2(t *testing.T) {
-	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "1b37222522f9360dac4af84423ffa8cff5108457c36abd6f6f941229e3f10160")
+	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "623bc1476f7b7001054173a51fee3f5c08b91a4ef5deb7e2886f0b60617bdd49")
 }
 
 func TestSchemaImportCGMES3(t *testing.T) {
-	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "da590baad66341d0cd98662b6fb0b0b3ff8c91a956e10efff5de26f1aea0afd1")
+	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "9506e7ee3c98d6258752703a970d7980b92a7210ac7c1b8d687ba717940d0df4")
 }
 
-func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expectedHash string) {
+func testSchemaImport(t *testing.T, version, schema, output, expectedHash string) {
 	t.Helper()
-	t.Logf("Start CIM schema import test for %s", cgmesVersion)
+	t.Logf("Start CIM schema import test for %s", version)
 
 	t.Log("Write imported schema to file:", output)
 	f, err := os.Create(output)
@@ -30,27 +31,23 @@ func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expecte
 	}
 	defer f.Close()
 
-	cimSpec := NewCIMSpecification(cgmesVersion)
-	if err := cimSpec.ImportCIMSchemaFiles(schemaPattern); err != nil {
-		t.Fatalf("ImportCIMSchemaFiles failed: %v", err)
+	cimSpec := NewCIMSpecification(version)
+	if err := cimSpec.ImportCIMSchemaFiles(schema); err != nil {
+		t.Fatalf("Failed to import CIM schema files: %v", err)
 	}
 
-	if err := cimSpec.printSpecification(f); err != nil {
+	hasher := sha256.New()
+	mw := io.MultiWriter(f, hasher)
+	if err := cimSpec.printSpecification(mw); err != nil {
 		t.Fatalf("printSpecification failed: %v", err)
 	}
 
-	// Compute hash of the output file for verification
-	f.Sync()
-	data, err := os.ReadFile(output)
-	if err != nil {
-		t.Fatalf("Cannot read output file for hashing: %v", err)
-	}
-	hash := sha256.Sum256(data)
-	t.Logf("SHA256 hash of output file: %x", hash)
+	hash := fmt.Sprintf("%x", hasher.Sum(nil))
+	t.Logf("SHA256 hash of output file: %s", hash)
 
 	// Test output file against expected hash
-	if fmt.Sprintf("%x", hash) != expectedHash {
-		t.Error("CIM schema import test failed, output file hash does not match expected hash")
+	if hash != expectedHash {
+		t.Errorf("hash mismatch:\ngot:  %q\nwant: %q", hash, expectedHash)
 	}
 }
 

@@ -29,10 +29,10 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 	spec.setLangTypesCpp()
 	spec.setDefaultValuesCpp()
 
-	if err := generateFiles("cpp_header", ".hpp", outputDir, spec.Types); err != nil {
+	if err := generateFiles("cpp_header", ".hpp", outputDir, spec.Classes); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_object", ".cpp", outputDir, spec.Types); err != nil {
+	if err := generateFiles("cpp_object", ".cpp", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("cpp_enum_header", ".hpp", outputDir, spec.Enums); err != nil {
@@ -90,7 +90,7 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 
 // setLangTypesCpp sets types for attributes based on their data types for C++ code generation.
 func (cimSpec *CIMSpecification) setLangTypesCpp() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "std::vector"
@@ -126,7 +126,7 @@ func MapDatatypeCpp(t string) string {
 
 // setDefaultValuesCpp sets default values for attributes based on their data types for C++ code generation.
 func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.DefaultValue = "{}" // Set default value for list attributes

@@ -13,7 +13,7 @@ import (
 
 type CIMElementList struct {
 	Elements map[string]interface{}
-	{{- range .Types}}
+	{{- range .Classes}}
 	{{- if eq .CIMStereotype "concrete"}}
 	{{.Id}}s map[string]*{{.Id}}
 	{{- end}}
@@ -23,7 +23,7 @@ type CIMElementList struct {
 func NewCIMElementList() *CIMElementList {
 	return &CIMElementList{
 		Elements: make(map[string]interface{}),
-		{{- range .Types}}
+		{{- range .Classes}}
 		{{- if eq .CIMStereotype "concrete"}}
 		{{.Id}}s: make(map[string]*{{.Id}}),
 		{{- end}}
@@ -47,7 +47,7 @@ func (ds *CIMElementList) AddElement(element interface{}) error {
 		// Add new element
 		ds.Elements[id] = element
 		switch e := element.(type) {
-		{{- range .Types}}
+		{{- range .Classes}}
 		{{- if eq .CIMStereotype "concrete"}}
 		case *{{.Id}}:
 			ds.{{.Id}}s[e.GetId()] = e
@@ -61,7 +61,7 @@ func (ds *CIMElementList) AddElement(element interface{}) error {
 }
 
 var StructMap = map[string]func() interface{}{
-	{{- range .Types}}
+	{{- range .Classes}}
 	{{- if eq .CIMStereotype "concrete"}}
 	"{{.Id}}": func() interface{} {
 		return &{{.Id}}{}

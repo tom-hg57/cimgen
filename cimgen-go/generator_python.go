@@ -48,7 +48,7 @@ func (spec *CIMSpecification) GeneratePython(outputDir string) error {
 	spec.setDefaultValuesPython()
 	spec.addNoqaToEnumValueComments()
 
-	if err := generateFiles("python_class", ".py", resourcesOutputDir, spec.Types); err != nil {
+	if err := generateFiles("python_class", ".py", resourcesOutputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFile("python_constants", "constants.py", utilsOutputDir, spec); err != nil {
@@ -90,7 +90,7 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 	spec.setLangTypesPython()
 	spec.setDefaultValuesPython()
 
-	if err := generateFiles("python_simple_class", ".py", outputDir, spec.Types); err != nil {
+	if err := generateFiles("python_simple_class", ".py", outputDir, spec.Classes); err != nil {
 		return err
 	}
 	if err := generateFiles("python_simple_datatype", ".py", outputDir, spec.CIMDatatypes); err != nil {
@@ -118,7 +118,7 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 		return err
 	}
 	allTypes := []string{"Base"}
-	for _, t := range spec.Types {
+	for _, t := range spec.Classes {
 		allTypes = append(allTypes, t.Id)
 	}
 	for _, t := range spec.Enums {
@@ -141,7 +141,7 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 
 // setLangTypesPython sets types for attributes based on their data types for Python code generation.
 func (cimSpec *CIMSpecification) setLangTypesPython() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "list"
@@ -181,7 +181,7 @@ func MapDatatypePython(t string) string {
 
 // setDefaultValuesPython sets default values for attributes based on their data types for Python code generation.
 func (cimSpec *CIMSpecification) setDefaultValuesPython() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			setDefaultValuePython(attr)
 		}
