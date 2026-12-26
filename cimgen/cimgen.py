@@ -4,6 +4,7 @@
 
 import html
 import logging
+import os
 import re
 from pathlib import Path
 from time import time
@@ -11,7 +12,19 @@ from types import ModuleType
 
 import xmltodict
 
-logging.basicConfig(level=logging.WARNING)
+
+def _init_logging():
+    level = logging.INFO
+    env_level = os.getenv("CIMGEN_LOG_LEVEL") or os.getenv("LOG_LEVEL")
+    if env_level:
+        level = getattr(logging, env_level.upper(), None)
+        if not isinstance(level, int):
+            level = logging.INFO
+            logging.warning(f"Invalid log level: {env_level}, fallback to INFO")
+    logging.basicConfig(level=level)
+
+
+_init_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -678,7 +691,7 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
         rdf_files.extend(sorted(Path().glob(pattern)))
 
     for file in rdf_files:
-        logger.info(f"Start of parsing file '{file}'.")
+        logger.debug(f"Start of parsing file '{file}'.")
 
         xmlstring = _clean_comments(file.read_text(encoding="utf-8"))
 
@@ -702,7 +715,7 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
 
     lang_pack.resolve_headers(output_path, version)
 
-    logger.info(f"Elapsed Time: {time() - t0}s")
+    logger.debug(f"Elapsed Time: {time() - t0}s")
 
 
 def _get_profile_details(cgmes_profile_uris: dict[str, list[str]]) -> list[dict]:
