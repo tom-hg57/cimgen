@@ -35,22 +35,23 @@ func main() {
 	flag.BoolVar(&verbose, "verbose", false, "verbose logging")
 	flag.Parse()
 
+	var envErr error
+	var envLevel string
 	logLevel := slog.LevelInfo
-	var envLevelErr error
-	envLevel := os.Getenv("CIMGEN_LOG_LEVEL")
-	if envLevel == "" {
-		envLevel = os.Getenv("LOG_LEVEL")
-	}
-	if envLevel != "" {
-		envLevelErr = logLevel.UnmarshalText([]byte(envLevel))
-	}
 	if verbose {
 		logLevel = slog.LevelDebug
+	} else {
+		envLevel = os.Getenv("CIMGEN_LOG_LEVEL")
+		if envLevel == "" {
+			envLevel = os.Getenv("LOG_LEVEL")
+		}
+		if envLevel != "" {
+			envErr = logLevel.UnmarshalText([]byte(envLevel))
+		}
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel})))
-
-	if envLevelErr != nil {
-		slog.Warn("invalid log level in environment variable, fallback to current level", "value", envLevel, "error", envLevelErr)
+	if envErr != nil {
+		slog.Warn("invalid log level in environment variable, fallback to current level", "value", envLevel, "error", envErr)
 	}
 
 	if language == "" {
